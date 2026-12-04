@@ -197,7 +197,14 @@ def main() -> int:
     if not token:
         raise SystemExit("GITHUB_TOKEN is required (read-only)")
     issue = fetch_json(f"{api}/repos/{repo}/issues/{number}", token)
-    comments = fetch_json(f"{api}/repos/{repo}/issues/{number}/comments?per_page=100", token)
+    comments = []
+    for page in range(1, 21):
+        batch = fetch_json(
+            f"{api}/repos/{repo}/issues/{number}/comments?per_page=100&page={page}", token
+        )
+        comments.extend(batch)
+        if len(batch) < 100:
+            break
     result = audit_bundle(args.bundle, issue, comments, repo, number)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False, indent=2))
