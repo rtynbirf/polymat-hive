@@ -61,6 +61,20 @@ jobs:
         run: |
           printf 'copilot_outcome=%s response_chars=%s\\n' "$COPILOT_OUTCOME" "${#COPILOT_RESPONSE}"
 
+      - name: Diagnose empty Copilot response (read-only)
+        if: steps.analyze.outputs.response == ''
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_PAT }}
+          COPILOT_AUTO_UPDATE: "false"
+        run: |
+          set +e
+          timeout 90s copilot -p "Return exactly the word OK." -s --no-ask-user --model gpt-4.1 >/tmp/copilot.out 2>/tmp/copilot.err
+          code=$?
+          echo "diagnostic_exit_code=$code stdout_bytes=$(wc -c </tmp/copilot.out) stderr_bytes=$(wc -c </tmp/copilot.err)"
+          sed -E 's/(gh[pousr]_[A-Za-z0-9_]+)/[REDACTED]/g' /tmp/copilot.err | head -10
+
       - name: "Кэш локального мозга"
         id: braincache
         if: steps.analyze.outputs.response == ''
