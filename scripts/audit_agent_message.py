@@ -105,8 +105,8 @@ def audit_bundle(bundle: Path, issue: dict, comments: list[dict], repo: str, num
     if ledger_error:
         findings.append(ledger_error)
 
-    task_id = dispatch.get("task_id") or ""
-    marker_prefix = f"singulyar-agent-message:publish:{task_id}:fp:"
+    task_id = dispatch.get("task_id") or f"publish:{receipt.get('task_id', '')}"
+    marker_prefix = f"singulyar-agent-message:{task_id}:fp:"
     marker_comments = [c for c in comments if marker_prefix in (c.get("body") or "")]
     checks["marker_comment_count"] = len(marker_comments)
     checks["exactly_one_marker_comment"] = len(marker_comments) == 1
