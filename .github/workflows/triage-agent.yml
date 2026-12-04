@@ -2,7 +2,8 @@ name: "🧠 Триаж-агент"
 
 on:
   issues:
-    types: [opened, labeled]
+    # A user must explicitly add the opt-in label; merely opening an issue is inert.
+    types: [labeled]
 
 permissions:
   contents: read
@@ -14,9 +15,9 @@ concurrency:
 
 jobs:
   triage:
-    # Explicit opt-in only: the existing crew label is the test/activation gate.
-    # An issue without this label never reaches either model or write-capable adapter.
-    if: contains(github.event.issue.labels.*.name, '🤖 экипаж')
+    # Trigger only on the explicit addition of the opt-in label.
+    # This avoids stale issue-label snapshots on the labeled webhook payload.
+    if: github.event.label.name == '🤖 экипаж'
     runs-on: ubuntu-latest
     steps:
       - name: "Этаж 1 · Copilot CLI"
