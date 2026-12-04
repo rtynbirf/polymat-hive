@@ -185,8 +185,8 @@ jobs:
               '\n\n**План экипажа:**\n' + plan +
               '\n\n_Метки выданы автоматически: ' + labels.join(', ') +
               '. Экипаж живёт в GitHub Actions: Copilot → локальный GGUF-мозг → инстинкты._' +
-              '\n\n<details><summary>Agent Message v0.1 · PARTIAL</summary>\n\n\`\`\`json\n' +
-              receipt + '\n\`\`\`\n</details>';
+              '\n\n<details><summary>Agent Message v0.1 · PARTIAL</summary>\n\n```json\n' +
+              receipt + '\n```\n</details>';
             await github.rest.issues.createComment({ owner, repo, issue_number: n, body });
             try {
               await github.rest.issues.addLabels({ owner, repo, issue_number: n, labels: ['🤖 экипаж'] });
