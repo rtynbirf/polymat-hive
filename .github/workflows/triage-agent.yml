@@ -143,7 +143,7 @@ jobs:
           PY
 
       - name: "Сформировать и проверить Agent Message 0.1"
-        uses: rtynbirf/singulyar/.github/actions/agent-message-validate@d5248954cf1a6b64ef1a5eff9d547289957b353a
+        uses: rtynbirf/singulyar/.github/actions/agent-message-validate@b0f91afece83238a52c288a571c6f2fba1a270d9
         with:
           result-file: reply.json
           repository: ${{ github.repository }}
@@ -151,43 +151,20 @@ jobs:
           issue-url: ${{ github.event.issue.html_url }}
           run-url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
-      - name: "Поставить метки и ответить"
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+      - name: "Публикация через EIR"
+        uses: rtynbirf/singulyar/.github/actions/eir-agent-message-dispatch@b0f91afece83238a52c288a571c6f2fba1a270d9
         with:
-          script: |
-            const fs = require('fs');
-            const receiptData = JSON.parse(fs.readFileSync('agent-message.json', 'utf8'));
-            if (receiptData.schema_version !== 'agent-message/0.1' ||
-                receiptData.status !== 'PARTIAL' ||
-                !receiptData.verdict || receiptData.verdict.status !== 'PENDING') {
-              throw new Error('Agent Message receipt is not a valid PARTIAL/PENDING result');
-            }
-            const allowed = new Set(['bug','enhancement','question','documentation','good first issue','help wanted']);
-            let labels = (receiptData.constraints?.applied_labels || []).filter(l => allowed.has(l)).slice(0, 3);
-            if (labels.length === 0) labels = ['question'];
-            const { owner, repo } = context.repo;
-            const n = context.issue.number;
-            for (const l of labels) {
-              try {
-                await github.rest.issues.addLabels({ owner, repo, issue_number: n, labels: [l] });
-              } catch (e) {
-                try {
-                  await github.rest.issues.createLabel({ owner, repo, name: l, color: '0E8A16' });
-                  await github.rest.issues.addLabels({ owner, repo, issue_number: n, labels: [l] });
-                } catch (e2) {}
-              }
-            }
-            const summary = String(receiptData.constraints.triage_summary || 'Экипаж принял выпуск в обработку.');
-            const planItems = Array.isArray(receiptData.constraints.triage_plan) ? receiptData.constraints.triage_plan : [];
-            const plan = planItems.map((item, i) => (i + 1) + '. ' + String(item)).join('\n') || '1. Уточнить детали у автора.';
-            const receipt = JSON.stringify(receiptData, null, 2);
-            const body = '🧠 **Триаж-агент** на связи.\n\n> ' + summary +
-              '\n\n**План экипажа:**\n' + plan +
-              '\n\n_Метки выданы автоматически: ' + labels.join(', ') +
-              '. Экипаж живёт в GitHub Actions: Copilot → локальный GGUF-мозг → инстинкты._' +
-              '\n\n<details><summary>Agent Message v0.1 · PARTIAL</summary>\n\n```json\n' +
-              receipt + '\n```\n</details>';
-            await github.rest.issues.createComment({ owner, repo, issue_number: n, body });
-            try {
-              await github.rest.issues.addLabels({ owner, repo, issue_number: n, labels: ['🤖 экипаж'] });
-            } catch (e) {}
+          message-file: agent-message.json
+          github-token: ${{ github.token }}
+
+      - name: "Сохранить receipt и EIR evidence ledger"
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eir-agent-message-${{ github.event.issue.number }}
+          path: |
+            agent-message.json
+            eir-evidence.json
+            eir-evidence.jsonl
+          if-no-files-found: warn
+          retention-days: 30
