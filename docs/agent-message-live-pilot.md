@@ -46,6 +46,7 @@ The pilot label is intentionally an opt-in gate. Do not remove the condition or 
 ## Recorded pilot evidence · 2026-12-04
 
 Test issue: https://github.com/rtynbirf/polymat-hive/issues/17
+Status: closed after evidence capture; all opt-in labels removed; the single adapter comment and both 30-day artifacts are retained.
 
 ### Run A · external effect confirmed
 
