@@ -22,7 +22,6 @@ jobs:
     permissions:
       contents: read
       issues: write
-      copilot-requests: write
     steps:
       - name: Setup Node 24 for Copilot CLI
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
@@ -41,7 +40,7 @@ jobs:
         id: analyze
         continue-on-error: true
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_PAT }}
           COPILOT_AUTO_UPDATE: "false"
           TITLE: ${{ github.event.issue.title }}
           BODY: ${{ github.event.issue.body }}
@@ -66,8 +65,8 @@ jobs:
           """ + title + "\n\nISSUE BODY:\n" + body
           open("copilot-prompt.txt", "w", encoding="utf-8").write(prompt)
           PY
-          copilot --no-color --output-format json -p "$(cat copilot-prompt.txt)" > copilot-events.jsonl 2>copilot-stderr.log
-          python3 scripts/parse_copilot_cli.py --input copilot-events.jsonl --output reply.json --github-output "$GITHUB_OUTPUT"
+          copilot --no-color --no-auto-update --no-ask-user -s -p "$(cat copilot-prompt.txt)" > copilot-response.txt 2>copilot-stderr.log
+          python3 scripts/parse_copilot_cli.py --input copilot-response.txt --output reply.json --github-output "$GITHUB_OUTPUT"
 
       - name: Record Copilot CLI outcome
         if: always()
