@@ -75,6 +75,13 @@ def fetch_json(url: str, token: str) -> Any:
         return json.loads(response.read().decode("utf-8"))
 
 
+def cyrillic_ratio(value: str) -> float:
+    letters = re.findall(r"[A-Za-zА-Яа-яЁё]", value)
+    if not letters:
+        return 0.0
+    return sum(1 for char in letters if re.match(r"[А-Яа-яЁё]", char)) / len(letters)
+
+
 def tokens(value: str) -> set[str]:
     return {
         word for word in re.findall(r"[a-zа-яё]{4,}", value.lower())
@@ -151,7 +158,14 @@ def audit_bundle(bundle: Path, issue: dict, comments: list[dict], repo: str, num
     output_terms = tokens(summary + " " + plan)
     overlap = sorted(body_terms & output_terms)
     generic = [phrase for phrase in GENERIC_PLAN if phrase in plan.lower()]
-    semantic_ok = bool(summary.strip()) and len(plan_items) >= 2 and not title_echo and bool(overlap) and not generic
+    body_is_russian = cyrillic_ratio(body + " " + title) >= 0.30
+    output_is_russian = cyrillic_ratio(summary + " " + plan) >= 0.30
+    language_matches = not body_is_russian or output_is_russian
+    semantic_ok = (
+        bool(summary.strip()) and len(plan_items) >= 2 and not title_echo
+        and bool(overlap) and not generic and language_matches
+    )
+    checks["language_matches_issue"] = language_matches
     checks["summary_not_title_echo"] = not title_echo
     checks["plan_has_at_least_two_steps"] = len(plan_items) >= 2
     checks["plan_topic_overlap"] = overlap
@@ -163,6 +177,8 @@ def audit_bundle(bundle: Path, issue: dict, comments: list[dict], repo: str, num
         findings.append("plan/summary contain no meaningful terms from the issue")
     if generic:
         findings.append("plan contains generic fallback instructions")
+    if not language_matches:
+        findings.append("triage language does not match the issue language")
 
     verdict = "PASS" if operational_ok and semantic_ok else "REJECT"
     if not operational_ok:
