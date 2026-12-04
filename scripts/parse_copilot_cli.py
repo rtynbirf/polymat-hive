@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract and validate the final assistant message from Copilot CLI JSONL output."""
+"""Validate the plain-text JSON response emitted by Copilot CLI's documented -s mode."""
 from __future__ import annotations
 
 import argparse
@@ -12,25 +12,8 @@ from typing import Any
 ALLOWED_LABELS = {"bug", "enhancement", "question", "documentation", "good first issue"}
 
 
-def assistant_text(path: Path) -> str:
-    messages: list[str] = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        try:
-            event = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if event.get("type") == "assistant.message":
-            data = event.get("data") or {}
-            content = data.get("content")
-            if isinstance(content, str) and content.strip():
-                messages.append(content.strip())
-    if not messages:
-        raise ValueError("Copilot CLI output contains no assistant.message event")
-    return messages[-1]
-
-
 def parse_object(text: str) -> dict[str, Any]:
-    value = json.loads(text)
+    value = json.loads(text.strip())
     if not isinstance(value, dict):
         raise ValueError("assistant response must be a JSON object")
     labels = value.get("labels")
@@ -44,7 +27,7 @@ def parse_object(text: str) -> dict[str, Any]:
     if not isinstance(summary, str) or not summary.strip():
         raise ValueError("summary must be a non-empty string")
     if isinstance(plan, str):
-        plan = [part.strip(" -\t") for part in plan.splitlines() if part.strip(" -\t")]
+        plan = [part.strip(" -\\t") for part in plan.splitlines() if part.strip(" -\\t")]
     if not isinstance(plan, list):
         raise ValueError("plan must be an array")
     clean_plan = [str(item).strip() for item in plan if str(item).strip()]
@@ -61,8 +44,8 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--github-output", type=Path, required=True)
     args = parser.parse_args()
-    text = assistant_text(args.input)
-    result = parse_object(text)
+    response = args.input.read_text(encoding="utf-8")
+    result = parse_object(response)
     payload = json.dumps(result, ensure_ascii=False, separators=(",", ":"))
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     delimiter = "COPILOT_RESPONSE_" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:20]
