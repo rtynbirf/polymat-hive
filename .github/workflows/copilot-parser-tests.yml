@@ -1,0 +1,30 @@
+name: Copilot CLI parser tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/parse_copilot_cli.py"
+      - "tests/test_parse_copilot_cli.py"
+      - ".github/workflows/triage-agent.yml"
+      - ".github/workflows/copilot-parser-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/parse_copilot_cli.py"
+      - "tests/test_parse_copilot_cli.py"
+      - ".github/workflows/triage-agent.yml"
+      - ".github/workflows/copilot-parser-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  parser-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Run parser contract tests
+        run: python3 -m unittest discover -s tests -p 'test_parse_copilot_cli.py' -v
