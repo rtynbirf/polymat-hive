@@ -142,6 +142,15 @@ jobs:
               {"labels": labels, "summary": summary, "plan": plan}, ensure_ascii=False), encoding="utf-8")
           PY
 
+      - name: "Сформировать и проверить Agent Message 0.1"
+        uses: rtynbirf/singulyar/.github/actions/agent-message-validate@aaca4d7c5d32de3abbbbee08072b74d9df4f8c81
+        with:
+          result-file: reply.json
+          repository: ${{ github.repository }}
+          issue-number: ${{ github.event.issue.number }}
+          issue-url: ${{ github.event.issue.html_url }}
+          run-url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
       - name: "Поставить метки и ответить"
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
@@ -152,7 +161,7 @@ jobs:
             try { d = Object.assign(d, JSON.parse(fs.readFileSync('reply.json', 'utf8'))); } catch (e) {}
             const { owner, repo } = context.repo;
             const n = context.issue.number;
-            let labels = String(d.labels || '').split(',').map(s => s.trim()).filter(l => allowed.includes(l));
+            let labels = String(d.labels || '').split(',').map(s => s.trim()).filter(l => allowed.includes(l)).slice(0, 3);
             if (labels.length === 0) labels = ['question'];
             for (const l of labels) {
               try {
@@ -165,10 +174,13 @@ jobs:
               }
             }
             const plan = String(d.plan || '').trim() || '1. Дождаться уточнений от автора.';
-            const body = '🧠 **Триаж-агент** на связи.\n\n> ' + String(d.summary) +
-              '\n\n**План экипажа:**\n' + plan +
-              '\n\n_Метки выданы автоматически: ' + labels.join(', ') +
-              '. Экипаж живёт в GitHub Actions: Copilot → локальный GGUF-мозг → инстинкты._';
+            const receipt = fs.readFileSync('agent-message.json', 'utf8');
+            const body = '🧠 **Триаж-агент** на связи.\\n\\n> ' + String(d.summary) +
+              '\\n\\n**План экипажа:**\\n' + plan +
+              '\\n\\n_Метки выданы автоматически: ' + labels.join(', ') +
+              '. Экипаж живёт в GitHub Actions: Copilot → локальный GGUF-мозг → инстинкты._' +
+              '\\n\\n<details><summary>Agent Message v0.1 · PARTIAL</summary>\\n\\n\`\`\`json\\n' +
+              receipt + '\\n\`\`\`\\n</details>';
             await github.rest.issues.createComment({ owner, repo, issue_number: n, body });
             try {
               await github.rest.issues.addLabels({ owner, repo, issue_number: n, labels: ['🤖 экипаж'] });
