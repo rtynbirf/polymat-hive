@@ -2,6 +2,8 @@
 
 Status: pilot gate, not general automation.
 
+Last reviewed against caller workflow commit: opt-in gate is enforced at the job level; current pilot uses the pre-existing `🤖 экипаж` label so no new label administration permission is needed.
+
 ## Activation
 
 The triage workflow listens for issue `opened` and `labeled`, but the job runs only when the issue has the existing `🤖 экипаж` label.
