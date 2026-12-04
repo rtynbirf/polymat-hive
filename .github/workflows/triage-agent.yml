@@ -143,7 +143,7 @@ jobs:
           PY
 
       - name: "Сформировать и проверить Agent Message 0.1"
-        uses: rtynbirf/singulyar/.github/actions/agent-message-validate@aaca4d7c5d32de3abbbbee08072b74d9df4f8c81
+        uses: rtynbirf/singulyar/.github/actions/agent-message-validate@d5248954cf1a6b64ef1a5eff9d547289957b353a
         with:
           result-file: reply.json
           repository: ${{ github.repository }}
@@ -156,13 +156,17 @@ jobs:
         with:
           script: |
             const fs = require('fs');
-            const allowed = ['bug','enhancement','question','documentation','good first issue','help wanted'];
-            let d = { labels: '', summary: 'Экипаж принял выпуск в обработку.', plan: '' };
-            try { d = Object.assign(d, JSON.parse(fs.readFileSync('reply.json', 'utf8'))); } catch (e) {}
+            const receiptData = JSON.parse(fs.readFileSync('agent-message.json', 'utf8'));
+            if (receiptData.schema_version !== 'agent-message/0.1' ||
+                receiptData.status !== 'PARTIAL' ||
+                !receiptData.verdict || receiptData.verdict.status !== 'PENDING') {
+              throw new Error('Agent Message receipt is not a valid PARTIAL/PENDING result');
+            }
+            const allowed = new Set(['bug','enhancement','question','documentation','good first issue','help wanted']);
+            let labels = (receiptData.constraints?.applied_labels || []).filter(l => allowed.has(l)).slice(0, 3);
+            if (labels.length === 0) labels = ['question'];
             const { owner, repo } = context.repo;
             const n = context.issue.number;
-            let labels = String(d.labels || '').split(',').map(s => s.trim()).filter(l => allowed.includes(l)).slice(0, 3);
-            if (labels.length === 0) labels = ['question'];
             for (const l of labels) {
               try {
                 await github.rest.issues.addLabels({ owner, repo, issue_number: n, labels: [l] });
@@ -173,14 +177,16 @@ jobs:
                 } catch (e2) {}
               }
             }
-            const plan = String(d.plan || '').trim() || '1. Дождаться уточнений от автора.';
-            const receipt = fs.readFileSync('agent-message.json', 'utf8');
-            const body = '🧠 **Триаж-агент** на связи.\n\n> ' + String(d.summary) +
+            const summary = String(receiptData.constraints.triage_summary || 'Экипаж принял выпуск в обработку.');
+            const planItems = Array.isArray(receiptData.constraints.triage_plan) ? receiptData.constraints.triage_plan : [];
+            const plan = planItems.map((item, i) => (i + 1) + '. ' + String(item)).join('\n') || '1. Уточнить детали у автора.';
+            const receipt = JSON.stringify(receiptData, null, 2);
+            const body = '🧠 **Триаж-агент** на связи.\n\n> ' + summary +
               '\n\n**План экипажа:**\n' + plan +
               '\n\n_Метки выданы автоматически: ' + labels.join(', ') +
               '. Экипаж живёт в GitHub Actions: Copilot → локальный GGUF-мозг → инстинкты._' +
-              '\n\n<details><summary>Agent Message v0.1 · PARTIAL</summary>\n\n```json\n' +
-              receipt + '\n```\n</details>';
+              '\n\n<details><summary>Agent Message v0.1 · PARTIAL</summary>\n\n\`\`\`json\n' +
+              receipt + '\n\`\`\`\n</details>';
             await github.rest.issues.createComment({ owner, repo, issue_number: n, body });
             try {
               await github.rest.issues.addLabels({ owner, repo, issue_number: n, labels: ['🤖 экипаж'] });
