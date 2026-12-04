@@ -20,12 +20,18 @@ jobs:
     if: github.event.label.name == '🤖 экипаж'
     runs-on: ubuntu-latest
     steps:
+      - name: Install pinned GitHub Copilot CLI
+        run: |
+          npm install --global --no-audit --no-fund @github/copilot@1.0.120
+          copilot --version
+
       - name: "Этаж 1 · Copilot CLI"
         id: analyze
         continue-on-error: true
         uses: actions/ai-inference@2c43c91ae16266ca159d311430343c67a5ffa222 # v3
         env:
           COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_PAT }}
+          COPILOT_AUTO_UPDATE: "false"
         with:
           model: gpt-4.1
           system-prompt: |
@@ -41,6 +47,14 @@ jobs:
 
             Тело выпуска:
             ${{ github.event.issue.body }}
+
+      - name: Record Copilot inference route
+        if: always()
+        env:
+          COPILOT_OUTCOME: ${{ steps.analyze.outcome }}
+          COPILOT_RESPONSE: ${{ steps.analyze.outputs.response }}
+        run: |
+          printf 'copilot_outcome=%s response_chars=%s\\n' "$COPILOT_OUTCOME" "${#COPILOT_RESPONSE}"
 
       - name: "Кэш локального мозга"
         id: braincache
