@@ -100,6 +100,71 @@ class ReadOnlyAuditorTests(unittest.TestCase):
             self.assertFalse(result["semantic_heuristic_pass"])
             self.assertEqual(result["verdict"], "REJECT")
 
+
+    def test_russian_issue_with_technical_terms_rejects_english_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            issue, comments = self.make_bundle(root, good=True)
+            issue["title"] = "Проверка readback и receipt"
+            issue["body"] = (
+                "Проверьте receipt, fingerprint и evidence ledger через readback. "
+                "Сохраните checkpoint и сравните результат."
+            )
+            result = audit_bundle(root, issue, comments, "owner/repo", 7)
+            self.assertFalse(result["checks"]["language_matches_issue"])
+            self.assertFalse(result["semantic_heuristic_pass"])
+            self.assertTrue(any("language" in item for item in result["findings"]))
+
+    def test_russian_output_with_english_technical_terms_matches_russian_issue(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            issue, comments = self.make_bundle(root, good=True)
+            issue["title"] = "Проверка readback и receipt"
+            issue["body"] = (
+                "Проверьте receipt, fingerprint и evidence ledger через readback. "
+                "Сохраните checkpoint и сравните результат."
+            )
+            receipt_path = root / "agent-message.json"
+            receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+            receipt["constraints"]["triage_summary"] = (
+                "Проверить подтверждение чтения и целостность журнала evidence ledger."
+            )
+            receipt["constraints"]["triage_plan"] = [
+                "Считать marker через readback и сверить fingerprint.",
+                "Пересчитать hash-chain и checkpoint журнала.",
+                "Зафиксировать PARTIAL без повышения до SUCCESS."
+            ]
+            receipt_path.write_text(json.dumps(receipt, ensure_ascii=False), encoding="utf-8")
+            result = audit_bundle(root, issue, comments, "owner/repo", 7)
+            self.assertTrue(result["checks"]["language_matches_issue"])
+
+    def test_single_string_plan_is_one_step_and_has_finding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            issue, comments = self.make_bundle(root, good=True)
+            receipt_path = root / "agent-message.json"
+            receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+            receipt["constraints"]["triage_plan"] = (
+                "Первый шаг; второй шаг; третий шаг."
+            )
+            receipt_path.write_text(json.dumps(receipt, ensure_ascii=False), encoding="utf-8")
+            result = audit_bundle(root, issue, comments, "owner/repo", 7)
+            self.assertFalse(result["checks"]["plan_has_at_least_two_steps"])
+            self.assertTrue(any("structured step" in item for item in result["findings"]))
+
+    def test_reject_always_explains_plan_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            issue, comments = self.make_bundle(root, good=True)
+            receipt_path = root / "agent-message.json"
+            receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+            receipt["constraints"]["triage_plan"] = ["Один шаг."]
+            receipt_path.write_text(json.dumps(receipt, ensure_ascii=False), encoding="utf-8")
+            result = audit_bundle(root, issue, comments, "owner/repo", 7)
+            self.assertEqual(result["verdict"], "REJECT")
+            self.assertTrue(result["findings"])
+            self.assertTrue(any("structured step" in item for item in result["findings"]))
+
     def test_changed_payload_failure_is_not_operational_pass(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

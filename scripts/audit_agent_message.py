@@ -75,11 +75,19 @@ def fetch_json(url: str, token: str) -> Any:
         return json.loads(response.read().decode("utf-8"))
 
 
-def cyrillic_ratio(value: str) -> float:
-    letters = re.findall(r"[A-Za-zА-Яа-яЁё]", value)
-    if not letters:
+def cyrillic_word_ratio(value: str) -> float:
+    """Share of natural-language word tokens containing Cyrillic.
+
+    Counting words rather than letters prevents English technical identifiers
+    (receipt, fingerprint, readback, checkpoint) from masking Russian prose.
+    Mixed-script identifiers are treated as one token and do not outweigh
+    ordinary Russian words merely because they are long.
+    """
+    words = re.findall(r"[A-Za-zА-Яа-яЁё]+", value.lower())
+    if not words:
         return 0.0
-    return sum(1 for char in letters if re.match(r"[А-Яа-яЁё]", char)) / len(letters)
+    cyrillic_words = sum(1 for word in words if re.search(r"[А-Яа-яЁё]", word))
+    return cyrillic_words / len(words)
 
 
 def tokens(value: str) -> set[str]:
@@ -147,8 +155,12 @@ def audit_bundle(bundle: Path, issue: dict, comments: list[dict], repo: str, num
 
     constraints = receipt.get("constraints") or {}
     summary = str(constraints.get("triage_summary") or "")
-    plan_items = constraints.get("triage_plan") or []
-    plan = " ".join(str(item) for item in plan_items)
+    raw_plan = constraints.get("triage_plan") or []
+    # A single string is one step, never a multi-step plan just because it
+    # contains semicolons or sentence punctuation.
+    plan_items = raw_plan if isinstance(raw_plan, list) else [raw_plan]
+    plan_items = [str(item).strip() for item in plan_items if str(item).strip()]
+    plan = " ".join(plan_items)
     title = str(issue.get("title") or "")
     body = str(issue.get("body") or "")
     summary_norm = re.sub(r"\s+", " ", summary.lower()).strip()
@@ -158,8 +170,8 @@ def audit_bundle(bundle: Path, issue: dict, comments: list[dict], repo: str, num
     output_terms = tokens(summary + " " + plan)
     overlap = sorted(body_terms & output_terms)
     generic = [phrase for phrase in GENERIC_PLAN if phrase in plan.lower()]
-    body_is_russian = cyrillic_ratio(body + " " + title) >= 0.30
-    output_is_russian = cyrillic_ratio(summary + " " + plan) >= 0.30
+    body_is_russian = cyrillic_word_ratio(body + " " + title) >= 0.20
+    output_is_russian = cyrillic_word_ratio(summary + " " + plan) >= 0.20
     language_matches = not body_is_russian or output_is_russian
     semantic_ok = (
         bool(summary.strip()) and len(plan_items) >= 2 and not title_echo
@@ -171,6 +183,10 @@ def audit_bundle(bundle: Path, issue: dict, comments: list[dict], repo: str, num
     checks["plan_topic_overlap"] = overlap
     checks["generic_plan_phrases"] = generic
     checks["semantic_relevance_heuristic"] = semantic_ok
+    if not summary.strip():
+        findings.append("triage summary is empty")
+    if len(plan_items) < 2:
+        findings.append(f"plan has {len(plan_items)} structured step(s); at least 2 are required")
     if title_echo:
         findings.append("summary echoes the issue title instead of summarizing its substance")
     if not overlap:
