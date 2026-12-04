@@ -186,3 +186,44 @@ jobs:
             eir-evidence.jsonl
           if-no-files-found: warn
           retention-days: 30
+
+  audit:
+    name: Independent read-only evidence audit
+    needs: triage
+    if: always() && github.event.label.name == '🤖 экипаж' && needs.triage.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+      actions: read
+    steps:
+      - name: Checkout auditor
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Download EIR evidence
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: eir-agent-message-${{ github.event.issue.number }}
+          path: audit-input
+
+      - name: Test independent auditor
+        run: python3 -m unittest discover -s tests -p 'test_audit_agent_message.py' -v
+
+      - name: Audit receipt, ledger and remote issue state
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: python3 scripts/audit_agent_message.py --bundle audit-input --output audit-result.json
+
+      - name: Preserve independent verdict
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: agent-message-audit-${{ github.event.issue.number }}
+          path: audit-result.json
+          if-no-files-found: warn
+          retention-days: 30
