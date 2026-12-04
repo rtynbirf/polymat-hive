@@ -63,8 +63,21 @@ jobs:
           """ + title + "\n\nISSUE BODY:\n" + body
           open("copilot-prompt.txt", "w", encoding="utf-8").write(prompt)
           PY
-          copilot --model gpt-4.1 --no-color --output-format json -p "$(cat copilot-prompt.txt)" > copilot-events.jsonl 2>copilot-stderr.log
+          copilot --no-color --output-format json -p "$(cat copilot-prompt.txt)" > copilot-events.jsonl 2>copilot-stderr.log
           python3 scripts/parse_copilot_cli.py --input copilot-events.jsonl --output reply.json --github-output "$GITHUB_OUTPUT"
+
+      - name: Record Copilot CLI outcome
+        if: always()
+        env:
+          COPILOT_OUTCOME: ${{ steps.analyze.outcome }}
+        run: |
+          printf 'copilot_cli_outcome=%s\\n' "$COPILOT_OUTCOME"
+          if [ -s copilot-stderr.log ]; then
+            grep -Ei 'error|auth|permission|denied|model|token' copilot-stderr.log \
+              | sed -E 's/(github_pat_[A-Za-z0-9_]+|gh[pousr]_[A-Za-z0-9]+)/[REDACTED]/g' \
+              | head -n 12 || true
+          fi
+
       - name: "Кэш локального мозга"
         id: braincache
         if: steps.analyze.outputs.response == ''
