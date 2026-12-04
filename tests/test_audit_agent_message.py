@@ -48,7 +48,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
             lines.append({**body, "hash": digest})
             prev = digest
 
-        marker = f"singulyar-agent-message:publish:{publish_task}:fp:"
+        marker = f"singulyar-agent-message:{publish_task}:fp:"
         comment_url = "https://github.com/owner/repo/issues/7#issuecomment-77"
         evidence = {
             "dispatch_result": {
