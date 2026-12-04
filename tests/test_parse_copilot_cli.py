@@ -1,7 +1,10 @@
 import json
 import tempfile
 import unittest
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 
 from parse_copilot_cli import assistant_text, parse_object
 
