@@ -155,7 +155,7 @@ jobs:
           PY
 
       - name: "Сформировать и проверить Agent Message 0.1"
-        uses: rtynbirf/singulyar/.github/actions/agent-message-validate@b0f91afece83238a52c288a571c6f2fba1a270d9
+        uses: rtynbirf/singulyar/.github/actions/agent-message-validate@611f6fbaa644eb2f68f5b40370eef904ffa2fd26
         with:
           result-file: reply.json
           repository: ${{ github.repository }}
@@ -164,7 +164,7 @@ jobs:
           run-url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
       - name: "Публикация через EIR"
-        uses: rtynbirf/singulyar/.github/actions/eir-agent-message-dispatch@b0f91afece83238a52c288a571c6f2fba1a270d9
+        uses: rtynbirf/singulyar/.github/actions/eir-agent-message-dispatch@611f6fbaa644eb2f68f5b40370eef904ffa2fd26
         with:
           message-file: agent-message.json
           github-token: ${{ github.token }}
