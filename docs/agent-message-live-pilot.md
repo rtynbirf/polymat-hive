@@ -6,10 +6,11 @@ Last reviewed against caller workflow commit: opt-in gate is enforced at the job
 
 ## Activation
 
-The triage workflow listens for issue `opened` and `labeled`, but the job runs only when the issue has the existing `🤖 экипаж` label.
+The triage workflow listens only for the `labeled` issue event, and the job runs only when the event's added label is exactly `🤖 экипаж`.
 
-- An issue opened without this label is ignored.
-- Adding the label later is an explicit opt-in and starts the workflow.
+- Opening an issue never starts triage.
+- Adding `🤖 экипаж` later is the explicit opt-in and starts the workflow.
+- Removing and re-adding the label is the supported way to retry a skipped pilot run.
 - The EIR adapter may add only its allowlisted triage labels; it does not add `🤖 экипаж`, so it cannot self-enroll unrelated issues.
 - The workflow has `contents: read` and `issues: write`; it cannot push commits or modify repository files.
 - Concurrency is serialized by issue number and does not cancel an in-progress run.
@@ -23,8 +24,8 @@ The model can propose only a bounded triage result. The receipt builder applies 
 ## One-issue acceptance test
 
 1. Create a clearly named test issue without the `🤖 экипаж` label.
-2. Confirm its `opened` event does not start the triage job.
-3. Add `🤖 экипаж` once; confirm exactly one triage run starts.
+2. Confirm opening it does not start the triage workflow.
+3. Add `🤖 экипаж` once; confirm exactly one `labeled` event starts the triage run.
 4. Save the run URL, receipt, EIR JSONL/checkpoint artifact, comment URL, and final issue labels.
 5. Confirm the adapter readback and independent read-only audit agree on exactly one marker and the expected labels.
 6. Re-run the same task and verify no duplicate comment.
