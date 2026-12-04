@@ -147,6 +147,10 @@ jobs:
                   if isinstance(raw_plan, str):
                       raw_plan = [raw_plan]
                   plist = [str(p).strip() for p in (raw_plan or []) if str(p).strip().lower() not in ("none", "null", "")]
+                  if len(plist) == 1:
+                      clauses = [part.strip() for part in re.split(r"[;,]\\s*", plist[0]) if part.strip()]
+                      if len(clauses) >= 2:
+                          plist = clauses
                   plan = "\n".join("%d. %s" % (i + 1, p) for i, p in enumerate(plist[:3]))
               else:
                   low = (title + " " + body).lower()
