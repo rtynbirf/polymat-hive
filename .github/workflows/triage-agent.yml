@@ -135,9 +135,21 @@ jobs:
                   data = json.loads(m.group(0))
               except Exception:
                   data = {}
-          labels = ",".join([str(x).lower().strip() for x in (data.get("labels") or [])][:3])
+          raw_labels = data.get("labels") or []
+          if isinstance(raw_labels, str):
+              labels = raw_labels
+          elif isinstance(raw_labels, list):
+              labels = ",".join(str(x).lower().strip() for x in raw_labels[:3])
+          else:
+              labels = ""
           summary = str(data.get("summary") or "Экипаж принял выпуск в обработку.")
-          plan = "\n".join("%d. %s" % (i + 1, p) for i, p in enumerate((data.get("plan") or [])[:5]))
+          raw_plan = data.get("plan") or []
+          if isinstance(raw_plan, str):
+              plan = raw_plan
+          elif isinstance(raw_plan, list):
+              plan = "\n".join("%d. %s" % (i + 1, p) for i, p in enumerate(raw_plan[:5]))
+          else:
+              plan = ""
           pathlib.Path("reply.json").write_text(json.dumps(
               {"labels": labels, "summary": summary, "plan": plan}, ensure_ascii=False), encoding="utf-8")
           PY
