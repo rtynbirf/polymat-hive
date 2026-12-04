@@ -38,7 +38,7 @@ def parse_object(text: str) -> dict[str, Any]:
     plan = value.get("plan")
     if not isinstance(labels, list):
         raise ValueError("labels must be an array")
-    clean_labels = [str(x).strip().lower() for x in labels if str(x).strip() in ALLOWED_LABELS]
+    clean_labels = [str(x).strip().lower() for x in labels if str(x).strip().lower() in ALLOWED_LABELS]
     if not clean_labels:
         clean_labels = ["question"]
     if not isinstance(summary, str) or not summary.strip():
