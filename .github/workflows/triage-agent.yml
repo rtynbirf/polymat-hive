@@ -8,7 +8,6 @@ on:
 permissions:
   contents: read
   issues: write
-  copilot-requests: write
 
 concurrency:
   group: triage-${{ github.event.issue.number }}
@@ -20,6 +19,10 @@ jobs:
     # This avoids stale issue-label snapshots on the labeled webhook payload.
     if: github.event.label.name == '🤖 экипаж'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      copilot-requests: write
     steps:
       - name: Setup Node 24 for Copilot CLI
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
