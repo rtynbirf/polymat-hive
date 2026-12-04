@@ -90,6 +90,16 @@ class ReadOnlyAuditorTests(unittest.TestCase):
             self.assertEqual(result["verdict"], "REJECT")
             self.assertFalse(result["semantic_heuristic_pass"])
 
+    def test_english_triage_for_russian_issue_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            issue, comments = self.make_bundle(root, good=True)
+            issue["body"] = "Проверьте receipt, fingerprint и evidence ledger через readback. Сохраните checkpoint."
+            result = audit_bundle(root, issue, comments, "owner/repo", 7)
+            self.assertFalse(result["checks"]["language_matches_issue"])
+            self.assertFalse(result["semantic_heuristic_pass"])
+            self.assertEqual(result["verdict"], "REJECT")
+
     def test_changed_payload_failure_is_not_operational_pass(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
