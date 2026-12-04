@@ -31,6 +31,9 @@ jobs:
           npm install --global --no-audit --no-fund @github/copilot@1.0.120
           copilot --version
 
+      - name: Test Copilot CLI response parser
+        run: python3 -m unittest discover -s tests -p 'test_parse_copilot_cli.py' -v
+
       - name: "Этаж 1 · GitHub Copilot CLI"
         id: analyze
         continue-on-error: true
