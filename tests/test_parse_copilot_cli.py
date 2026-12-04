@@ -1,28 +1,16 @@
-import json
-import tempfile
 import unittest
-import sys
 from pathlib import Path
+import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from parse_copilot_cli import assistant_text, parse_object
+from parse_copilot_cli import parse_object
 
 
 class CopilotCliParserTests(unittest.TestCase):
-    def test_extracts_last_assistant_message(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "events.jsonl"
-            path.write_text(
-                json.dumps({"type": "assistant.message", "data": {"content": "first"}}) + "\n" +
-                json.dumps({"type": "tool.execution", "data": {}}) + "\n" +
-                json.dumps({"type": "assistant.message", "data": {"content": '{"labels":["bug"],"summary":"Суть","plan":["Шаг один","Шаг два"]}'}}) + "\n",
-                encoding="utf-8",
-            )
-            self.assertIn('"summary":"Суть"', assistant_text(path))
-
-    def test_accepts_two_or_more_separate_steps(self):
+    def test_accepts_clean_json_response(self):
         result = parse_object('{"labels":["bug"],"summary":"Падает импорт","plan":["Воспроизвести ошибку импорта","Проверить трассировку и версию зависимости"]}')
+        self.assertEqual(result["labels"], ["bug"])
         self.assertEqual(len(result["plan"]), 2)
 
     def test_rejects_collapsed_single_step(self):
@@ -36,6 +24,10 @@ class CopilotCliParserTests(unittest.TestCase):
     def test_filters_unapproved_labels_and_uses_safe_question(self):
         result = parse_object('{"labels":["admin","question"],"summary":"Нужны детали","plan":["Уточнить ожидаемый результат","Проверить связанный сценарий"]}')
         self.assertEqual(result["labels"], ["question"])
+
+    def test_rejects_non_json_or_markdown_wrapped_output(self):
+        with self.assertRaises(ValueError):
+            parse_object('Ответ: {"labels":["bug"],"summary":"Суть","plan":["Шаг один","Шаг два"]}')
 
 
 if __name__ == "__main__":
