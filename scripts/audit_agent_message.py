@@ -158,7 +158,9 @@ def audit_bundle(bundle: Path, issue: dict, comments: list[dict], repo: str, num
     output_terms = tokens(summary + " " + plan)
     overlap = sorted(body_terms & output_terms)
     generic = [phrase for phrase in GENERIC_PLAN if phrase in plan.lower()]
-    body_is_russian = cyrillic_ratio(body + " " + title) >= 0.30
+    # The issue body is the primary language signal; titles are often English slugs
+    # or copied identifiers and must not dilute a Russian description.
+    body_is_russian = cyrillic_ratio(body) >= 0.30
     output_is_russian = cyrillic_ratio(summary + " " + plan) >= 0.30
     language_matches = not body_is_russian or output_is_russian
     semantic_ok = (
