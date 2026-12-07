@@ -13,6 +13,10 @@ class CopilotCliParserTests(unittest.TestCase):
         self.assertEqual(result["labels"], ["bug"])
         self.assertEqual(len(result["plan"]), 2)
 
+    def test_strips_numbering_from_individual_plan_items(self):
+        result = parse_object('{"labels":["enhancement"],"summary":"Суть","plan":["1. Проверить receipt","2) Сверить fingerprint"]}')
+        self.assertEqual(result["plan"], ["Проверить receipt", "Сверить fingerprint"])
+
     def test_rejects_collapsed_single_step(self):
         with self.assertRaisesRegex(ValueError, "2–5 separate actionable steps"):
             parse_object('{"labels":["question"],"summary":"Проверка","plan":["Проверить receipt, hash-chain, checkpoint, marker и fingerprint"]}')

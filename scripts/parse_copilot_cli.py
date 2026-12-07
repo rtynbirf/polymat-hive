@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -30,7 +31,10 @@ def parse_object(text: str) -> dict[str, Any]:
         plan = [part.strip(" -\\t") for part in plan.splitlines() if part.strip(" -\\t")]
     if not isinstance(plan, list):
         raise ValueError("plan must be an array")
-    clean_plan = [str(item).strip() for item in plan if str(item).strip()]
+    clean_plan = [
+        re.sub(r"^\s*(?:\d+[.)]\s*|[-*]\s+)", "", str(item)).strip()
+        for item in plan if str(item).strip()
+    ]
     if not 2 <= len(clean_plan) <= 5:
         raise ValueError("plan must contain 2–5 separate actionable steps; refusing to publish a collapsed or generic plan")
     if any(len(item) > 400 for item in clean_plan):
