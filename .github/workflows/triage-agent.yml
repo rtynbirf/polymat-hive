@@ -34,7 +34,7 @@ jobs:
           copilot --version
 
       - name: Test Copilot CLI response parser
-        run: python3 -m unittest discover -s tests -p 'test_parse_copilot_cli.py' -v
+        run: PYTHONPATH=. python3 tests/test_parse_copilot_cli.py -v
 
       - name: "Этаж 1 · GitHub Copilot CLI"
         id: analyze
@@ -262,7 +262,7 @@ jobs:
           path: audit-input
 
       - name: Test independent auditor
-        run: python3 -m unittest discover -s tests -p 'test_audit_agent_message.py' -v
+        run: PYTHONPATH=. python3 tests/test_audit_agent_message.py -v
 
       - name: Audit receipt, ledger and remote issue state
         env:
