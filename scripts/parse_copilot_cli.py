@@ -32,7 +32,7 @@ def parse_object(text: str) -> dict[str, Any]:
     if not isinstance(plan, list):
         raise ValueError("plan must be an array")
     clean_plan = [
-        re.sub(r"^\\s*(?:\\d+[.)]\\s*|[-*]\\s+)", "", str(item)).strip()
+        re.sub(r"^\s*(?:\d+[.)]\s*|[-*]\s+)", "", str(item)).strip()
         for item in plan if str(item).strip()
     ]
     if not 2 <= len(clean_plan) <= 5:
