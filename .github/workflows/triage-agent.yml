@@ -87,20 +87,20 @@ jobs:
 
       - name: "Кэш локального мозга"
         id: braincache
-        if: steps.analyze.outputs.response == ''
+        if: steps.analyze.outcome != 'success'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/brain
           key: brain-qwen05b-q4km-v1
 
       - name: "Скачать локальный мозг (Qwen2.5-0.5B GGUF)"
-        if: steps.analyze.outputs.response == '' && steps.braincache.outputs.cache-hit != 'true'
+        if: steps.analyze.outcome != 'success' && steps.braincache.outputs.cache-hit != 'true'
         run: |
           mkdir -p ~/brain
           curl -L --fail -o ~/brain/brain.gguf https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf
 
       - name: "Этаж 2 · Локальный нейромозг"
-        if: steps.analyze.outputs.response == ''
+        if: steps.analyze.outcome != 'success'
         env:
           TITLE: ${{ github.event.issue.title }}
           BODY: ${{ github.event.issue.body }}
@@ -183,7 +183,7 @@ jobs:
 
       - name: "Разобрать ответ этажа 1"
         id: parse
-        if: steps.analyze.outputs.response != ''
+        if: steps.analyze.outcome == 'success'
         env:
           REPLY: ${{ steps.analyze.outputs.response }}
         run: |
